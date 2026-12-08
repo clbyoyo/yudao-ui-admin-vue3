@@ -17,13 +17,23 @@
       </el-col>
       <el-col :span="24" class="px-10px">
         <el-form-item v-if="loginData.tenantEnable === 'true'" prop="tenantName">
-          <el-input
+          <el-select
             v-model="loginData.loginForm.tenantName"
             :placeholder="t('login.tenantNamePlaceholder')"
-            :prefix-icon="iconHouse"
-            link
-            type="primary"
-          />
+            class="w-full"
+            filterable
+            @change="handleTenantChange"
+          >
+            <template #prefix>
+              <el-icon><component :is="iconHouse" /></el-icon>
+            </template>
+            <el-option
+              v-for="item in tenantOptions"
+              :key="item.id"
+              :label="item.name"
+              :value="item.name"
+            />
+          </el-select>
         </el-form-item>
       </el-col>
       <el-col :span="24" class="px-10px">
@@ -84,58 +94,6 @@
         mode="pop"
         @success="handleLogin"
       />
-      <el-col :span="24" class="px-10px">
-        <el-form-item>
-          <el-row :gutter="5" justify="space-between" style="width: 100%">
-            <el-col :span="8">
-              <el-button class="w-full" @click="setLoginState(LoginStateEnum.MOBILE)">
-                {{ t('login.btnMobile') }}
-              </el-button>
-            </el-col>
-            <el-col :span="8">
-              <el-button class="w-full" @click="handleQrcodeLogin">
-                {{ t('login.btnQRCode') }}
-              </el-button>
-            </el-col>
-            <el-col :span="8">
-              <el-button class="w-full" @click="setLoginState(LoginStateEnum.REGISTER)">
-                {{ t('login.btnRegister') }}
-              </el-button>
-            </el-col>
-          </el-row>
-        </el-form-item>
-      </el-col>
-      <el-divider content-position="center">{{ t('login.otherLogin') }}</el-divider>
-      <el-col :span="24" class="px-10px">
-        <el-form-item>
-          <div class="w-full flex justify-between">
-            <Icon
-              v-for="(item, key) in socialList"
-              :key="key"
-              :icon="item.icon"
-              :size="30"
-              class="anticon cursor-pointer"
-              color="#999"
-              @click="doSocialLogin(item.type)"
-            />
-          </div>
-        </el-form-item>
-      </el-col>
-      <el-divider content-position="center">萌新必读</el-divider>
-      <el-col :span="24" class="px-10px">
-        <el-form-item>
-          <div class="w-full flex justify-between">
-            <el-link href="https://doc.iocoder.cn/" target="_blank">📚开发指南</el-link>
-            <el-link href="https://doc.iocoder.cn/video/" target="_blank">🔥视频教程</el-link>
-            <el-link href="https://www.iocoder.cn/Interview/good-collection/" target="_blank">
-              ⚡面试手册
-            </el-link>
-            <el-link href="http://static.yudao.iocoder.cn/mp/Aix9975.jpeg" target="_blank">
-              🤝外包咨询
-            </el-link>
-          </div>
-        </el-form-item>
-      </el-col>
     </el-row>
   </el-form>
 </template>
@@ -147,21 +105,20 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { useIcon } from '@/hooks/web/useIcon'
 
 import * as authUtil from '@/utils/auth'
-import { buildSocialRedirectUri } from '@/utils/social'
 import * as LoginApi from '@/api/login'
+import { getTenantList } from '@/api/system/tenant'
 import { LoginStateEnum, resolveLoginRedirect, useFormValid, useLoginState } from './useLogin'
 
 defineOptions({ name: 'LoginForm' })
 
 const { t } = useI18n()
-const message = useMessage()
 const iconHouse = useIcon({ icon: 'ep:house' })
 const iconAvatar = useIcon({ icon: 'ep:avatar' })
 const iconLock = useIcon({ icon: 'ep:lock' })
 const formLogin = ref()
 const { validForm } = useFormValid(formLogin)
 const { setLoginState, getLoginState } = useLoginState()
-const { currentRoute, push, resolve } = useRouter()
+const { currentRoute, push } = useRouter()
 const redirect = ref<string>('')
 const loginLoading = ref(false)
 const verify = ref()
@@ -187,15 +144,31 @@ const loginData = reactive({
   }
 })
 
-const socialList = [
-  { icon: 'ant-design:wechat-filled', type: 30 },
-  { icon: 'ant-design:dingtalk-circle-filled', type: 20 },
-  { icon: 'ant-design:github-filled', type: 0 },
-  { icon: 'ant-design:alipay-circle-filled', type: 0 }
-]
+// 租户下拉选项（来自系统公开接口 simple-list，仅返回启用租户）
+const tenantOptions = ref<Array<{ id: number; name: string }>>([])
+const loadTenants = async () => {
+  if (loginData.tenantEnable !== 'true') return
+  try {
+    const list = await getTenantList()
+    tenantOptions.value = Array.isArray(list) ? list : []
+    // 若默认值不在列表中，回退到第一个租户
+    if (
+      tenantOptions.value.length > 0 &&
+      !tenantOptions.value.some((t) => t.name === loginData.loginForm.tenantName)
+    ) {
+      loginData.loginForm.tenantName = tenantOptions.value[0].name
+    }
+  } catch (e) {
+    // 列表加载失败时保留输入框中的默认值，不影响手工输入登录
+  }
+}
+// 选中租户后同步写入 tenant-id（登录接口从缓存读取该请求头）
+const handleTenantChange = (name: string) => {
+  const hit = tenantOptions.value.find((t) => t.name === name)
+  if (hit) authUtil.setTenantId(hit.id)
+}
 
-// 登录进行中的同步锁：Enter 与点击、验证码 success 重复回调只触发一次登录；
-// 不复用 loginLoading，避免社交登录失败未复位 loginLoading 时阻塞账号登录
+// 登录进行中的同步锁：Enter 与点击、验证码 success 重复回调只触发一次登录
 let loginPending = false
 // 获取验证码
 const getCode = async () => {
@@ -217,11 +190,6 @@ const getTenantId = async () => {
     const res = await LoginApi.getTenantIdByName(loginData.loginForm.tenantName)
     authUtil.setTenantId(res)
   }
-}
-// 扫码登录与账号登录一样，先确定租户。
-const handleQrcodeLogin = async () => {
-  await getTenantId()
-  setLoginState(LoginStateEnum.QR_CODE)
 }
 // 记住我
 const getLoginFormCache = () => {
@@ -296,41 +264,6 @@ const handleLogin = async (params: any) => {
   }
 }
 
-// 社交登录
-const doSocialLogin = async (type: number) => {
-  if (type === 0) {
-    message.error('此方式未配置')
-  } else {
-    loginLoading.value = true
-    if (loginData.tenantEnable === 'true') {
-      // 尝试先通过 tenantName 获取租户
-      await getTenantId()
-      // 如果获取不到，则需要弹出提示，进行处理
-      if (!authUtil.getTenantId()) {
-        try {
-          const data = await message.prompt('请输入租户名称', t('common.reminder'))
-          if (data?.action !== 'confirm') throw 'cancel'
-          const res = await LoginApi.getTenantIdByName(data.value)
-          authUtil.setTenantId(res)
-        } catch (error) {
-          if (error === 'cancel') return
-        } finally {
-          loginLoading.value = false
-        }
-      }
-    }
-    // 计算 redirectUri
-    // 注意: type、redirect 需要先 encode 一次，否则钉钉回调会丢失。
-    // 配合 social-login.vue#getUrlValue() 使用
-    const redirectUri = buildSocialRedirectUri(resolve('/social-login').href, {
-      type,
-      redirect: redirect.value || '/'
-    })
-
-    // 进行跳转
-    window.location.href = await LoginApi.socialAuthRedirect(type, encodeURIComponent(redirectUri))
-  }
-}
 // 取消记住我时，立即清除已缓存的登录信息
 watch(
   () => loginData.loginForm.rememberMe,
@@ -351,6 +284,7 @@ watch(
 )
 onMounted(() => {
   getLoginFormCache()
+  loadTenants()
   getTenantByWebsite()
 })
 </script>

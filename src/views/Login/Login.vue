@@ -1,5 +1,5 @@
 <template>
-  <main :class="[prefixCls, { 'is-dark': appStore.getIsDark }]">
+  <main :class="[prefixCls, { 'is-dark': appStore.getIsDark }]" :style="loginStyle">
     <div class="ambient ambient--cyan" aria-hidden="true"></div>
     <div class="ambient ambient--pink" aria-hidden="true"></div>
 
@@ -7,9 +7,9 @@
     <header class="login-header">
       <div class="brand">
         <span class="brand-mark">
-          <img alt="" src="@/assets/imgs/logo.png" />
+          <img alt="" :src="loginLogo" />
         </span>
-        <span class="brand-name">{{ underlineToHump(appStore.getTitle) }}</span>
+        <span class="brand-name">{{ loginTitle }}</span>
       </div>
       <div class="login-tools">
         <ThemeSwitch
@@ -77,14 +77,22 @@
         <!-- 忘记密码 -->
         <ForgetPasswordForm class="w-full" />
       </div>
+      <!-- 品牌信息 / 备案信息（由登录页配置控制） -->
+      <div v-if="showBrand || showIcp" class="login-footer-info">
+        <span v-if="showBrand">技术支持 · 芋道管理系统</span>
+        <span v-if="showBrand && showIcp" class="footer-sep">|</span>
+        <span v-if="showIcp">备案信息</span>
+      </div>
     </section>
   </main>
 </template>
 <script lang="ts" setup>
+import { computed, onMounted } from 'vue'
 import { underlineToHump } from '@/utils'
 
 import { useDesign } from '@/hooks/web/useDesign'
 import { useAppStore } from '@/store/modules/app'
+import { usePageConfigStore } from '@/store/modules/pageConfig'
 import { ThemeSwitch } from '@/layout/components/ThemeSwitch'
 import { LocaleDropdown } from '@/layout/components/LocaleDropdown'
 
@@ -106,8 +114,35 @@ useLoginState().setLoginState(LoginStateEnum.LOGIN)
 
 const { t } = useI18n()
 const appStore = useAppStore()
+const pageConfigStore = usePageConfigStore()
 const { getPrefixCls } = useDesign()
 const prefixCls = getPrefixCls('login')
+
+// ===== 登录页配置（进入登录页时从后端读取，保存后重新登录生效）=====
+onMounted(() => {
+  pageConfigStore.loadLoginConfig()
+})
+
+const loginTitle = computed(() => pageConfigStore.loginConfig.title || underlineToHump(appStore.getTitle))
+const loginLogo = computed(
+  () => pageConfigStore.loginConfig.logoUrl || new URL('@/assets/imgs/logo.png', import.meta.url).href
+)
+const showBrand = computed(() => !!pageConfigStore.loginConfig.showBrand)
+const showIcp = computed(() => !!pageConfigStore.loginConfig.showIcp)
+
+// 主题色 + 背景图：写成内联 CSS 变量，作用于登录页自身
+const loginStyle = computed(() => {
+  const cfg = pageConfigStore.loginConfig
+  const style: Record<string, string> = {}
+  if (cfg.themeColor) {
+    style['--login-blue'] = cfg.themeColor
+    style['--el-color-primary'] = cfg.themeColor
+  }
+  if (cfg.backgroundUrl) {
+    style['--login-bg-image'] = `url(${cfg.backgroundUrl})`
+  }
+  return style
+})
 </script>
 
 <style lang="scss" scoped>
@@ -136,7 +171,8 @@ $prefix-cls: #{$namespace}-login;
   isolation: isolate;
   grid-template-columns: minmax(0, 56%) minmax(420px, 44%);
 
-  // 左侧深色斜切面板与网格纹理固定在视口，表单区滚动时背景不移位
+  // 左侧深色斜切面板与网格纹理固定在视口，表单区滚动时背景不移位。
+  // 配置背景图时叠加半透明遮罩，保证左侧文案可读
   &::before {
     position: fixed;
     z-index: -3;
@@ -148,6 +184,15 @@ $prefix-cls: #{$namespace}-login;
     content: '';
     inset: 0 auto 0 0;
     clip-path: polygon(0 0, 92% 0, 100% 100%, 0 100%);
+  }
+
+  // 自定义背景图：覆盖在渐变面板之上（通过 --login-bg-image 注入）
+  &[style*='--login-bg-image']::before {
+    background-image:
+      linear-gradient(142deg, rgb(12 18 36 / 82%) 0%, rgb(17 26 50 / 78%) 52%, rgb(23 33 60 / 82%) 100%),
+      var(--login-bg-image);
+    background-size: cover;
+    background-position: center;
   }
 
   &::after {
@@ -560,6 +605,19 @@ $prefix-cls: #{$namespace}-login;
 }
 
 // 表单区随内容增高，由页面滚动承载，不固定卡片高度
+.login-footer-info {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--login-muted);
+  text-align: center;
+  .footer-sep {
+    color: var(--login-line);
+  }
+}
+
 .form-stage {
   position: relative;
   display: grid;
@@ -567,6 +625,7 @@ $prefix-cls: #{$namespace}-login;
   grid-column: 2;
   grid-row: 1;
   place-items: center;
+  align-content: center;
 
   &::before {
     position: absolute;

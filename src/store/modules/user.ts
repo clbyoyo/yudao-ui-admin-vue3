@@ -85,6 +85,12 @@ export const useUserStore = defineStore('admin-user', {
       this.isSetUser = true
       wsCache.set(CACHE_KEY.USER, userInfo)
       wsCache.set(CACHE_KEY.ROLE_ROUTERS, userInfo.menus)
+      // 每次登录成功（含重新登录）后重新应用平台样式配置：标题、Logo、配色。
+      // 运行时导入，避免与 pageConfig store 形成模块加载阶段的循环依赖。
+      // 用 usePageConfigStoreWithOut 显式传入当前 pinia 实例，与本项目其它 store 的用法一致。
+      import('./pageConfig').then(({ usePageConfigStoreWithOut }) => {
+        usePageConfigStoreWithOut().applyPlatformConfig()
+      })
     },
     async setUserAvatarAction(avatar: string) {
       const userInfo = wsCache.get(CACHE_KEY.USER)

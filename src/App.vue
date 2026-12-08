@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { isDark } from '@/utils/is'
 import { useAppStore } from '@/store/modules/app'
+import { usePageConfigStore } from '@/store/modules/pageConfig'
 import { useDesign } from '@/hooks/web/useDesign'
 import { CACHE_KEY, useCache } from '@/hooks/web/useCache'
 import routerSearch from '@/components/RouterSearch/index.vue'
@@ -23,6 +24,11 @@ const setDefaultTheme = () => {
   appStore.setIsDark(isDarkTheme)
 }
 setDefaultTheme()
+
+// 加载平台样式配置：标题、Logo、配色（浅色/深色/自定义）。
+// 配置保存后重新加载页面（重新登录）即生效。
+const pageConfigStore = usePageConfigStore()
+pageConfigStore.applyPlatformConfig()
 </script>
 <template>
   <ConfigGlobal :size="currentSize">

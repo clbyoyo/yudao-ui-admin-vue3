@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, unref } from 'vue'
 import { useAppStore } from '@/store/modules/app'
+import { usePageConfigStore } from '@/store/modules/pageConfig'
 import { useDesign } from '@/hooks/web/useDesign'
 import { getLayoutRenderMode, isHeaderNavLayout } from '@/utils/layout'
 
@@ -20,8 +21,11 @@ const { getPrefixCls } = useDesign()
 const prefixCls = getPrefixCls('logo')
 
 const appStore = useAppStore()
+const pageConfigStore = usePageConfigStore()
 
 const title = computed(() => appStore.getTitle)
+// 平台 Logo：配置了就用配置的，否则用内置 logo
+const logo = computed(() => pageConfigStore.platformLogoUrl || new URL('@/assets/imgs/logo.png', import.meta.url).href)
 
 const layout = computed(() => appStore.getLayout)
 
@@ -47,7 +51,7 @@ const show = computed(
       to="/"
     >
       <!-- 图片 38px、左右内距 10px；标题空间不足时省略，顶栏让位给菜单“更多”入口 -->
-      <img class="h-38px w-38px flex-none" src="@/assets/imgs/logo.png" />
+      <img class="h-38px w-38px flex-none" :src="logo" alt="logo" />
       <div
         v-if="show"
         :class="[
