@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "ignoreDeprecations": "6.0" },
+  "include": [
+    "src/views/modeling/**/*.vue",
+    "src/views/modeling/**/*.ts",
+    "src/api/modeling/index.ts",
+    "src/types/auto-imports.d.ts",
+    "types/**/*.d.ts"
+  ]
+}

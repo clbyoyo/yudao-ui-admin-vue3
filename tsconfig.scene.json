@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "ignoreDeprecations": "6.0" },
+  "include": [
+    "src/views/ai1/ontology/scene/**/*.vue",
+    "src/views/ai1/ontology/datasource/**/*.vue",
+    "src/views/ai1/ontology/components/**/*.vue",
+    "src/api/ai1/ontology/index.ts",
+    "src/types/auto-imports.d.ts",
+    "types/**/*.d.ts"
+  ]
+}

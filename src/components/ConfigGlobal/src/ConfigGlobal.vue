@@ -31,6 +31,11 @@ onMounted(() => {
 
 const { width } = useWindowSize()
 
+// 窄桌面（< 1200px）自动折叠侧栏：224px 的展开侧栏在 1100px 以下会挤掉内容区宽度，
+// 导致顶栏工具栏、页面内工具栏溢出被裁切。自动折叠只做一次，用户再手动展开则不再干预；
+// 回到宽屏时仅在当前仍处于折叠状态才恢复展开，避免覆盖用户的选择
+let autoCollapsed = false
+
 // 监听窗口变化
 watch(
   () => width.value,
@@ -45,14 +50,25 @@ watch(
       normalizeLayout(appStore.getLayout) !== 'sidebar-nav'
         ? appStore.setLayout('sidebar-nav')
         : undefined
-    } else {
-      if (appStore.getMobile) {
-        appStore.setMobile(false)
-        // 移动端强制的 sidebar-nav 未写缓存，回到桌面端恢复用户选择的布局
-        appStore.restoreLayout()
+      return
+    }
+
+    if (appStore.getMobile) {
+      appStore.setMobile(false)
+      // 移动端强制的 sidebar-nav 未写缓存，回到桌面端恢复用户选择的布局
+      appStore.restoreLayout()
+    }
+    // 桌面端去掉移动端写入的内联值，回落 var.css 的折叠宽度（72px），尺寸只在 var.css 维护
+    document.documentElement.style.removeProperty('--left-menu-min-width')
+
+    if (width < 1200) {
+      if (!appStore.getCollapse) {
+        appStore.setCollapse(true)
+        autoCollapsed = true
       }
-      // 桌面端去掉移动端写入的内联值，回落 var.css 的折叠宽度（72px），尺寸只在 var.css 维护
-      document.documentElement.style.removeProperty('--left-menu-min-width')
+    } else if (autoCollapsed) {
+      autoCollapsed = false
+      appStore.setCollapse(false)
     }
   },
   {

@@ -17,7 +17,7 @@ import {
 const modules = import.meta.glob([
   '../views/**/*.{vue,tsx}',
   '!../views/report/ajreport/dashboard/{designer,viewer,components}/**',
-  '!../views/report/ajreport/excel/{designer,viewer,components}/**',
+  '!../views/report/ajreport/document/excel/{designer,viewer,components}/**',
   '!../views/report/ajreport/share/link/**'
 ])
 
@@ -98,9 +98,18 @@ export const getRawRoute = (route: RouteLocationNormalized): RouteLocationNormal
 }
 
 /**
+ * 菜单组件缺失时的兜底页：统一渲染「功能建设中」占位（src/views/Error/todo.vue）。
+ * 这样菜单里可以先规划信息架构、后补页面，期间不会出现空白页，也不必为每条菜单建空壳文件。
+ */
+const TodoView = () => import('@/views/Error/todo.vue')
+
+// 一次路由生成中缺失组件的菜单，用于汇总成一条告警，避免逐条刷屏
+const missingViewRoutes = new Set<string>()
+
+/**
  * 查找后端菜单对应的视图组件：后端传了 component 时按 component 匹配（精确路径优先，未命中再模糊包含），
  * 未传时按 path 匹配（模糊包含，规则同原逻辑）。
- * 找不到时输出诊断，仍返回 undefined，不阻断路由注册与登录；
+ * 找不到时返回占位页并记录诊断，不阻断路由注册与登录；
  * 构建时去除 console（VITE_DROP_CONSOLE）的环境看不到该日志
  */
 const findViewComponent = (route: AppCustomRouteRecordRaw, modulesRoutesKeys: string[]) => {
@@ -108,14 +117,27 @@ const findViewComponent = (route: AppCustomRouteRecordRaw, modulesRoutesKeys: st
     ? resolveViewModuleKey(route.component, modulesRoutesKeys)
     : modulesRoutesKeys.find((ev) => ev.includes(route.path))
   if (!key) {
-    const component = route.component || '未配置，按 path 匹配'
-    console.error(
-      `[菜单路由] 未找到菜单「${route.name}」的视图组件（path: ${route.path}，component: ${component}），` +
-        '请在 src/views 下创建对应的 .vue 或 .tsx 文件'
-    )
-    return undefined
+    missingViewRoutes.add(`「${route.name}」${route.component || route.path}`)
+    return TodoView
   }
   return modules[key]
+}
+
+/**
+ * 汇总输出一次「菜单组件缺失」告警：说明这些菜单已回退到占位页，
+ * 并给出前几条明细，便于按需补齐页面。重复调用只输出一次。
+ */
+export const reportMissingViewComponents = () => {
+  if (!missingViewRoutes.size) {
+    return
+  }
+  const details = Array.from(missingViewRoutes)
+  missingViewRoutes.clear()
+  console.warn(
+    `[菜单路由] ${details.length} 个菜单未找到视图组件，已回退到「功能建设中」占位页。` +
+      `明细（前 10 条）：${details.slice(0, 10).join('；')}` +
+      `${details.length > 10 ? ' …' : ''}。补齐 src/views 下对应文件后自动生效。`
+  )
 }
 
 // 后端控制路由生成

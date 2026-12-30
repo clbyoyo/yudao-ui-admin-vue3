@@ -19,6 +19,7 @@ import { useDesign } from '@/hooks/web/useDesign'
 import { Icon } from '@/components/Icon'
 import { checkPermi } from '@/utils/permission'
 import { isHorizontalMenuLayout, isMixedNavLayout, isTwoColumnLayout } from '@/utils/layout'
+import { useWindowSize } from '@vueuse/core'
 
 const { getPrefixCls, variables } = useDesign()
 
@@ -58,6 +59,13 @@ const hideSetting = import.meta.env.VITE_HIDE_GLOBAL_SETTING === 'true'
 
 // 是否是移动端
 const mobile = computed(() => appStore.getMobile)
+
+// 窄窗口按优先级收起次要入口：工具栏一排图标在小屏上会溢出到窗口外，
+// 把用户信息、消息压出可视区。窄屏只保留消息、设置、头像这些高频项
+const { width: winWidth } = useWindowSize()
+const showSearch = computed(() => winWidth.value >= 1280)
+const showAccountSwitch = computed(() => winWidth.value >= 1200)
+const showSecondary = computed(() => winWidth.value >= 1120)
 
 // 租户切换权限
 const hasTenantVisitPermission = computed(
@@ -228,7 +236,7 @@ export default defineComponent({
           </div>
         ) : undefined}
         <div ref={rightRef} class="h-full flex items-center">
-          <FmsAccountSetSwitch />
+          {showAccountSwitch.value ? <FmsAccountSetSwitch /> : undefined}
           {hasTenantVisitPermission.value ? <TenantVisit /> : undefined}
           {/* 项目配置、IM 入口为原生 button，可键盘聚焦并带可访问名称 */}
           {hideSetting ? undefined : (
@@ -264,16 +272,16 @@ export default defineComponent({
               ></ThemeSwitch>
             </div>
           ) : undefined}
-          {screenfull.value ? (
+          {screenfull.value && showSecondary.value ? (
             <Screenfull class="header-action" color="var(--top-header-text-color)"></Screenfull>
           ) : undefined}
-          {search.value ? (
+          {search.value && showSearch.value ? (
             <RouterSearch isModal={false} color="var(--top-header-text-color)" />
           ) : undefined}
-          {size.value ? (
+          {size.value && showSecondary.value ? (
             <SizeDropdown class="header-action" color="var(--top-header-text-color)"></SizeDropdown>
           ) : undefined}
-          {locale.value ? (
+          {locale.value && showSecondary.value ? (
             <LocaleDropdown
               class="header-action"
               color="var(--top-header-text-color)"

@@ -119,8 +119,13 @@ const { getPrefixCls } = useDesign()
 const prefixCls = getPrefixCls('login')
 
 // ===== 登录页配置（进入登录页时从后端读取，保存后重新登录生效）=====
-onMounted(() => {
-  pageConfigStore.loadLoginConfig()
+onMounted(async () => {
+  await pageConfigStore.loadLoginConfig()
+  // 未登录时浏览器标签标题统一用「登录页面管理」配置的系统名称，
+  // 与首屏加载动画阶段（index.html 中的脚本）保持一致
+  if (pageConfigStore.loginConfig.title) {
+    appStore.setTitle(pageConfigStore.loginConfig.title)
+  }
 })
 
 const loginTitle = computed(() => pageConfigStore.loginConfig.title || underlineToHump(appStore.getTitle))
@@ -169,7 +174,9 @@ $prefix-cls: #{$namespace}-login;
   color: var(--login-ink);
   background: var(--login-panel);
   isolation: isolate;
-  grid-template-columns: minmax(0, 56%) minmax(420px, 44%);
+  // 第二列原为 minmax(420px, 44%)：视口窄于 ~955px 时 56% + 420px 会超过视口宽度，
+  // 登录卡片被右边缘裁掉并出现横向滚动。最小列宽降到 340px 后，窄到 780px 之前都不会溢出
+  grid-template-columns: minmax(0, 56%) minmax(340px, 44%);
 
   // 左侧深色斜切面板与网格纹理固定在视口，表单区滚动时背景不移位。
   // 配置背景图时叠加半透明遮罩，保证左侧文案可读
@@ -809,7 +816,7 @@ $prefix-cls: #{$namespace}-login;
 
 @media (width <= 1080px) {
   .#{$prefix-cls} {
-    grid-template-columns: minmax(0, 51%) minmax(420px, 49%);
+    grid-template-columns: minmax(0, 51%) minmax(320px, 49%);
 
     &::before {
       width: 57%;

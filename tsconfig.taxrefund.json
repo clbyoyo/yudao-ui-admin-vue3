@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "ignoreDeprecations": "6.0" },
+  "include": [
+    "src/views/taxrefund/**/*.vue",
+    "src/views/taxrefund/**/*.ts",
+    "src/api/taxrefund/index.ts",
+    "src/types/auto-imports.d.ts",
+    "types/**/*.d.ts"
+  ]
+}

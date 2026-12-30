@@ -3,6 +3,15 @@
 /** 检索模式（字符串） */
 export const KnowledgeRetrievalModeEnum = { VECTOR: 'VECTOR', KEYWORD: 'KEYWORD', HYBRID: 'HYBRID' }
 
+/** 知识库来源：LOCAL 本地知识库；IMA ima 云端知识库（授权对接，检索实时转发 ima，命中写入本地引用快照） */
+export const KnowledgeSourceEnum = { LOCAL: 'LOCAL', IMA: 'IMA' }
+
+/** 检索模式为 IMA：仅用于标识 IMA 云端知识库，不参与本地向量/全文检索 */
+export const KnowledgeImaRetrievalMode = 'IMA'
+
+/** IMA 引用快照的合成分段编号偏移：chunkId >= 该值表示 IMA 引用（与后端 AiImaCitationDO.CITATION_ID_OFFSET 一致） */
+export const ImaCitationChunkIdOffset = 1_000_000_000_000
+
 /** 全文索引状态：0 未构建；10 构建中；20 就绪；30 失败 */
 export const KnowledgeSearchIndexStatusEnum = { NONE: 0, BUILDING: 10, READY: 20, FAIL: 30 }
 

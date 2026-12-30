@@ -391,6 +391,7 @@ export enum DICT_TYPE {
   AI_KNOWLEDGE_PROCESS_STATUS = 'ai1_knowledge_process_status', // AI 知识库文档处理状态
   AI_KNOWLEDGE_CHUNK_STRATEGY = 'ai1_knowledge_chunk_strategy', // AI 知识库文档分段方式
   AI_KNOWLEDGE_RETRIEVAL_MODE = 'ai1_knowledge_retrieval_mode', // AI 知识库检索模式
+  AI_KNOWLEDGE_SOURCE_TYPE = 'ai1_knowledge_source_type', // AI 知识库来源（本地 / IMA）
   AI_KNOWLEDGE_SEARCH_INDEX_STATUS = 'ai1_knowledge_search_index_status', // AI 知识库全文索引状态
   AI_KNOWLEDGE_FUSION_STRATEGY = 'ai1_knowledge_fusion_strategy', // AI 知识库融合策略
   AI_KNOWLEDGE_PARSE_ENGINE = 'ai1_knowledge_parse_engine', // AI 知识库解析引擎

@@ -21,6 +21,8 @@ import { setupElementPlus } from '@/plugins/elementPlus'
 
 // 引入全局样式
 import '@/styles/index.scss'
+// 智能审计模块通用样式（全局引入，避免仅依赖 auditStore 加载）
+import '@/views/audit/shared/audit-ui.css'
 
 // 路由
 import router, { setupRouter } from '@/router'

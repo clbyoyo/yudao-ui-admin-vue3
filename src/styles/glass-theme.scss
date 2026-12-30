@@ -1,0 +1,374 @@
+/* ============================================================
+ * 整改平台整体换肤 · 浅蓝渐变 + 玻璃拟态
+ * 说明：通过覆盖 Element Plus 变量与布局壳层样式实现，
+ *      仅作用于浅色模式（暗色模式保留原有配色，避免破坏可读性）。
+ * ============================================================ */
+
+html:root:not(.dark) {
+  /* 主题色：浅蓝主调 */
+  --el-color-primary: #3b82f6;
+  --el-color-primary-light-3: #6ea8fb;
+  --el-color-primary-light-5: #9cc3fd;
+  --el-color-primary-light-7: #c4dafc;
+  --el-color-primary-light-8: #d9e7fe;
+  --el-color-primary-light-9: #eef5ff;
+  --el-color-primary-dark-2: #2f6fe0;
+  --el-color-primary-rgb: 59, 130, 246;
+
+  /* 圆角与中性色 */
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 8px;
+  --el-border-radius-round: 999px;
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #eef4ff;
+  --el-bg-color-overlay: #ffffff;
+  --el-fill-color-blank: #ffffff;
+  --el-fill-color-light: #f2f6ff;
+  --el-fill-color-lighter: #f6f9ff;
+  --el-fill-color-dark: #eaf1ff;
+  --el-border-color: #d9e4f8;
+  --el-border-color-light: #e2ebfa;
+  --el-border-color-lighter: #ebf1fc;
+  --el-text-color-primary: #1d2b4a;
+  --el-text-color-regular: #4a5b7c;
+  --el-text-color-secondary: #7d8fb0;
+  --el-text-color-placeholder: #9aa9c4;
+  --el-box-shadow-light: 0 10px 30px rgb(64 110 220 / 10%);
+  --el-box-shadow: 0 14px 40px rgb(64 110 220 / 14%);
+  --el-mask-color: rgb(255 255 255 / 72%);
+
+  /* 布局变量：透明/半透明壳层 + 大圆角 */
+  --app-content-bg-color: transparent;
+  --app-content-padding: 18px;
+  --left-menu-bg-color: rgb(255 255 255 / 58%);
+  --left-menu-bg-light-color: transparent;
+  --left-menu-bg-active-color: rgb(59 130 246 / 12%);
+  --left-menu-text-color: #3c4c6b;
+  --left-menu-text-active-color: #2f6fe0;
+  --left-menu-collapse-bg-active-color: rgb(59 130 246 / 12%);
+  --logo-title-text-color: #1d2b4a;
+  --top-header-bg-color: rgb(255 255 255 / 58%);
+  --top-header-text-color: #3c4c6b;
+  --top-header-hover-color: rgb(59 130 246 / 10%);
+  --layout-border-color: rgb(255 255 255 / 70%);
+  --layout-shadow: 0 8px 26px rgb(64 110 220 / 8%);
+}
+
+/* ---------- 页面底色：浅蓝 → 淡紫渐变 + 柔光晕 ---------- */
+html:not(.dark) body {
+  background: #eef4ff;
+}
+
+html:not(.dark) .v-layout {
+  background-color: transparent !important;
+  background-image:
+    radial-gradient(1100px 560px at 6% -10%, rgb(125 178 255 / 38%) 0%, rgb(125 178 255 / 0%) 62%),
+    radial-gradient(900px 520px at 98% 2%, rgb(150 168 255 / 34%) 0%, rgb(150 168 255 / 0%) 62%),
+    radial-gradient(780px 520px at 86% 98%, rgb(160 203 255 / 42%) 0%, rgb(160 203 255 / 0%) 64%),
+    linear-gradient(152deg, #f4f8ff 0%, #e9f2ff 40%, #edf0ff 72%, #e6eeff 100%);
+  background-attachment: fixed;
+}
+
+/* ---------- 布局壳层：侧栏 / 顶栏 / 页签栏 玻璃化 ---------- */
+html:not(.dark) .v-layout > aside {
+  background: var(--left-menu-bg-color);
+  backdrop-filter: blur(22px) saturate(1.25);
+  border-right: 1px solid rgb(255 255 255 / 75%);
+  box-shadow: 8px 0 32px rgb(64 110 220 / 6%);
+}
+
+html:not(.dark) .v-tool-header {
+  background: var(--top-header-bg-color) !important;
+  backdrop-filter: blur(20px) saturate(1.25);
+  border-bottom: 1px solid rgb(255 255 255 / 70%);
+}
+
+html:not(.dark) .v-tags-view {
+  background: rgb(255 255 255 / 36%) !important;
+  backdrop-filter: blur(18px) saturate(1.2);
+  border-bottom: 1px solid rgb(255 255 255 / 65%) !important;
+}
+
+html:not(.dark) .v-tags-view .v-tags-view__item:not(.v-tags-view__item--immerse) {
+  border-radius: 999px;
+  border-color: rgb(219 230 251 / 90%);
+  background: rgb(255 255 255 / 66%);
+  padding: 0 4px;
+}
+
+html:not(.dark) .v-tags-view .v-tags-view__item:not(.v-tags-view__item--immerse).is-active {
+  background: linear-gradient(135deg, #4b8dff, #2f6ff0);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 14px rgb(59 130 246 / 26%);
+
+  .v-tags-view__close {
+    color: #fff;
+  }
+}
+
+/* 侧栏菜单：圆角胶囊高亮 */
+html:not(.dark) .v-menu .el-menu-item,
+html:not(.dark) .v-menu .el-sub-menu__title {
+  border-radius: 12px;
+  margin: 2px 10px;
+  height: 44px;
+  line-height: 44px;
+  transition: all 0.18s;
+}
+
+html:not(.dark) .v-menu .el-menu-item.is-active {
+  background: linear-gradient(135deg, rgb(59 130 246 / 16%), rgb(110 168 251 / 12%)) !important;
+  color: #2f6fe0 !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgb(59 130 246 / 14%);
+}
+
+html:not(.dark) .v-menu .el-menu-item:hover,
+html:not(.dark) .v-menu .el-sub-menu__title:hover {
+  background: rgb(59 130 246 / 8%) !important;
+}
+
+/* ---------- 通用组件：卡片 / 按钮 / 输入 / 表格 / 弹层 ---------- */
+html:not(.dark) {
+  .el-card {
+    border: 1px solid rgb(255 255 255 / 85%);
+    border-radius: 18px;
+    background: rgb(255 255 255 / 72%);
+    backdrop-filter: blur(18px) saturate(1.15);
+    box-shadow: 0 12px 34px rgb(64 110 220 / 8%);
+    --el-card-border-color: rgb(255 255 255 / 85%);
+  }
+
+  .el-card.is-always-shadow,
+  .el-card.is-hover-shadow:hover {
+    box-shadow: 0 14px 38px rgb(64 110 220 / 12%);
+  }
+
+  .el-card__header {
+    border-bottom-color: rgb(226 235 250 / 85%);
+  }
+
+  .el-button {
+    border-radius: 10px;
+    font-weight: 500;
+    transition: all 0.18s;
+  }
+
+  .el-button--primary:not(.is-link):not(.is-plain):not(.is-text) {
+    background: linear-gradient(135deg, #4b8dff 0%, #2f6ff0 100%);
+    border-color: transparent;
+    box-shadow: 0 6px 16px rgb(59 130 246 / 26%);
+
+    &:hover,
+    &:focus {
+      background: linear-gradient(135deg, #5d99ff 0%, #3d7bf5 100%);
+      border-color: transparent;
+    }
+  }
+
+  .el-button--primary.is-plain {
+    background: rgb(59 130 246 / 8%);
+    border-color: rgb(59 130 246 / 26%);
+    color: #2f6fe0;
+
+    &:hover {
+      background: rgb(59 130 246 / 16%);
+    }
+  }
+
+  .el-button.is-round {
+    border-radius: 999px;
+  }
+
+  .el-input__wrapper,
+  .el-select__wrapper,
+  .el-textarea__inner,
+  .el-range-editor.el-input__wrapper {
+    border-radius: 10px;
+    background: rgb(255 255 255 / 82%);
+    box-shadow: 0 0 0 1px rgb(219 230 251 / 90%) inset;
+    transition: box-shadow 0.18s;
+  }
+
+  .el-input__wrapper.is-focus,
+  .el-select__wrapper.is-focused,
+  .el-textarea__inner:focus {
+    box-shadow:
+      0 0 0 1px var(--el-color-primary) inset,
+      0 0 0 3px rgb(59 130 246 / 12%);
+  }
+
+  .el-textarea__inner {
+    padding: 8px 12px;
+  }
+
+  .el-table {
+    --el-table-border-color: #e8effc;
+    --el-table-header-bg-color: #eef5ff;
+    --el-table-row-hover-bg-color: #f3f8ff;
+    --el-table-current-row-bg-color: #eaf3ff;
+    /* 固定列需要有实体底色，否则会透出底层滚动列内容造成叠字 */
+    --el-table-bg-color: #fbfdff;
+    --el-table-tr-bg-color: #fbfdff;
+    border-radius: 12px;
+    background: #fbfdff;
+  }
+
+  .el-table th.el-table__cell {
+    background: #eef5ff;
+    color: #33456b;
+    font-weight: 600;
+    height: 46px;
+  }
+
+  .el-table td.el-table__cell {
+    padding: 10px 0;
+  }
+
+  .el-table__inner-wrapper::before {
+    background-color: rgb(232 239 252 / 80%);
+  }
+
+  .el-table__empty-block {
+    background: transparent;
+  }
+
+  .el-pagination {
+    --el-pagination-bg-color: rgb(255 255 255 / 80%);
+    --el-pagination-button-bg-color: rgb(255 255 255 / 80%);
+    --el-pagination-hover-color: var(--el-color-primary);
+  }
+
+  .el-pagination.is-background .el-pager li,
+  .el-pagination.is-background .btn-prev,
+  .el-pagination.is-background .btn-next {
+    border-radius: 9px;
+    border: 1px solid rgb(219 230 251 / 80%);
+  }
+
+  .el-pagination.is-background .el-pager li.is-active {
+    background: linear-gradient(135deg, #4b8dff, #2f6ff0);
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgb(59 130 246 / 26%);
+  }
+
+  .el-dialog,
+  .el-message-box {
+    border-radius: 18px;
+    background: rgb(255 255 255 / 92%);
+    backdrop-filter: blur(24px) saturate(1.2);
+    box-shadow: 0 24px 60px rgb(50 90 180 / 18%);
+  }
+
+  .el-dialog__header,
+  .el-message-box__header {
+    padding: 18px 22px 6px;
+  }
+
+  /* 通用 Dialog 组件头部自带 54px 高度与内层 15px 左右边距，这里不再叠加玻璃主题的头部内边距，
+     否则标题与右侧按钮会被顶部 18px 内边距整体压下沉、且横向额外缩进 22px */
+  .el-dialog.com-dialog .el-dialog__header {
+    padding: 0;
+  }
+
+  .el-drawer {
+    background: rgb(255 255 255 / 88%);
+    backdrop-filter: blur(24px) saturate(1.2);
+  }
+
+  .el-drawer__header {
+    margin-bottom: 12px;
+    padding: 18px 22px 0;
+  }
+
+  .el-popper.is-light,
+  .el-select__popper.el-popper,
+  .el-dropdown__popper.el-popper {
+    border-radius: 14px;
+    border: 1px solid rgb(255 255 255 / 85%);
+    background: rgb(255 255 255 / 92%);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 14px 36px rgb(64 110 220 / 14%);
+  }
+
+  .el-tag {
+    border-radius: 999px;
+  }
+
+  .el-alert {
+    border-radius: 12px;
+  }
+
+  .el-tabs__item {
+    font-weight: 500;
+  }
+
+  .el-tabs__nav-wrap::after {
+    background-color: rgb(226 235 250 / 80%);
+  }
+
+  .el-descriptions__body {
+    background: transparent;
+  }
+
+  .el-tree {
+    background: transparent;
+  }
+
+  .el-form-item__label {
+    color: #3c4c6b;
+  }
+
+  .el-empty__description p {
+    color: #8a9ab8;
+  }
+}
+
+/* 页面通用容器圆角化（业务页常见 page-container） */
+html:not(.dark) .page-container {
+  background: transparent;
+}
+
+/* 审计 / 整改模块：统一玻璃卡片与胶囊筛选 */
+html:not(.dark) .audit-page {
+  padding: 0;
+  gap: 14px;
+}
+
+html:not(.dark) .audit-card.el-card {
+  border: 1px solid rgb(255 255 255 / 85%);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 72%);
+  backdrop-filter: blur(18px) saturate(1.15);
+  box-shadow: 0 12px 34px rgb(64 110 220 / 8%);
+}
+
+html:not(.dark) .audit-card.el-card .el-card__header {
+  padding: 14px 18px;
+  border-bottom-color: rgb(226 235 250 / 80%);
+}
+
+html:not(.dark) .audit-card.el-card .el-card__body {
+  padding: 16px 18px;
+}
+
+html:not(.dark) .audit-title {
+  font-size: 17px;
+  letter-spacing: 0.2px;
+}
+
+html:not(.dark) .audit-chip {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 72%);
+  border-color: rgb(219 230 251 / 85%);
+  box-shadow: 0 2px 8px rgb(64 110 220 / 5%);
+}
+
+html:not(.dark) .audit-chip.active {
+  background: linear-gradient(135deg, #4b8dff, #2f6ff0);
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgb(59 130 246 / 26%);
+}

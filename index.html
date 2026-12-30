@@ -13,6 +13,63 @@
       content="芋道管理系统 基于 vue3 + CompositionAPI + typescript + vite3 + element plus 的后台开源免费管理系统！"
     />
     <title>%VITE_APP_TITLE%</title>
+    <script>
+      /**
+       * 首屏加载阶段的标签标题：使用「系统管理 -> 登录页面管理」中配置的系统名称。
+       * 此时 Vue 尚未启动，这里先用 localStorage 缓存立即上一次标题（避免闪烁），
+       * 再请求公开接口拿最新配置覆盖，保证加载动画期间标签名就是配置的名称。
+       */
+      ;(function () {
+        var CACHE_KEY = 'APP_LOGIN_PAGE_TITLE'
+        // Vite 构建时会替换下面两个环境变量；若未定义则退化为同域 /admin-api
+        var apiBase = '%VITE_BASE_URL%%VITE_API_URL%'
+        if (!apiBase || apiBase.indexOf('%') !== -1) apiBase = '/admin-api'
+
+        function applyTitle(title) {
+          if (!title || document.title === title) return
+          document.title = title
+          var el = document.querySelector('title')
+          if (el) el.textContent = title
+        }
+
+        try {
+          applyTitle(window.localStorage.getItem(CACHE_KEY))
+        } catch (e) {
+          /* 隐私模式下 localStorage 可能不可用，忽略 */
+        }
+
+        try {
+          var ctrl = window.AbortController ? new window.AbortController() : null
+          var timer = ctrl && setTimeout(function () { ctrl.abort() }, 3000)
+          window
+            .fetch(apiBase + '/infra/page-config/public/login', {
+              headers: { 'tenant-id': '1' },
+              signal: ctrl ? ctrl.signal : undefined
+            })
+            .then(function (res) {
+              return res.ok ? res.json() : null
+            })
+            .then(function (json) {
+              var title = json && json.data && json.data.title
+              if (!title) return
+              applyTitle(title)
+              try {
+                window.localStorage.setItem(CACHE_KEY, title)
+              } catch (e) {
+                /* 忽略 */
+              }
+            })
+            .catch(function () {
+              /* 接口不可用时保留默认标题，不阻断加载 */
+            })
+            .finally(function () {
+              timer && clearTimeout(timer)
+            })
+        } catch (e) {
+          /* 忽略 */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="app">

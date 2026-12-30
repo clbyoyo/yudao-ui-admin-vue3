@@ -41,6 +41,9 @@
         <el-button @click="openMarket">
           <Icon icon="ep:shop" class="mr-5px" /> 知识库市场
         </el-button>
+        <el-button @click="openIma">
+          <Icon icon="ep:link" class="mr-5px" /> IMA 知识库
+        </el-button>
       </el-form-item>
     </el-form>
   </ContentWrap>
@@ -56,6 +59,13 @@
               {{ scope.row.name?.slice(0, 1) }}
             </el-avatar>
             <span class="truncate">{{ scope.row.name }}</span>
+            <el-tooltip
+              v-if="isImaKnowledge(scope.row)"
+              :content="`IMA 云端知识库（${scope.row.externalId || '未记录外部编号'}），检索实时取自 ima`"
+              placement="top"
+            >
+              <el-tag size="small" type="success" class="ml-6px flex-shrink-0">IMA</el-tag>
+            </el-tooltip>
           </div>
         </template>
       </el-table-column>
@@ -69,19 +79,32 @@
       </el-table-column>
       <el-table-column label="全文索引" align="center" width="100">
         <template #default="scope">
+          <span v-if="isImaKnowledge(scope.row)" class="text-12px text-gray-500">云端维护</span>
           <dict-tag
-            v-if="scope.row.retrievalMode !== KnowledgeRetrievalModeEnum.VECTOR"
+            v-else-if="scope.row.retrievalMode !== KnowledgeRetrievalModeEnum.VECTOR"
             :type="DICT_TYPE.AI_KNOWLEDGE_SEARCH_INDEX_STATUS"
             :value="scope.row.searchIndexStatus"
           />
           <span v-else>未使用</span>
         </template>
       </el-table-column>
-      <el-table-column label="文档数" align="center" prop="documentCount" width="80" />
+      <el-table-column label="文档数" align="center" prop="documentCount" width="80">
+        <template #default="scope">
+          <span v-if="isImaKnowledge(scope.row)">云端</span>
+          <span v-else>{{ scope.row.documentCount ?? 0 }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="引用 Agent" align="center" prop="agentCount" width="100">
         <template #default="scope">{{ scope.row.agentCount ?? 0 }}</template>
       </el-table-column>
-      <el-table-column label="向量模型" align="center" prop="embeddingModelName" min-width="220" />
+      <el-table-column label="向量模型" align="center" prop="embeddingModelName" min-width="200">
+        <template #default="scope">
+          <span v-if="isImaKnowledge(scope.row)" class="text-12px text-gray-500">
+            IMA 云端（无需本地模型）
+          </span>
+          <span v-else>{{ scope.row.embeddingModelName || scope.row.embeddingModel || '-' }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" align="center" prop="status" width="80">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
@@ -96,8 +119,22 @@
       />
       <el-table-column label="操作" align="right" width="260px" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" @click="openForm('update', scope.row.id)">编辑</el-button>
-          <el-button link type="primary" @click="handleDocument(scope.row)">文档</el-button>
+          <el-button
+            v-if="!isImaKnowledge(scope.row)"
+            link
+            type="primary"
+            @click="openForm('update', scope.row.id)"
+          >
+            编辑
+          </el-button>
+          <el-button
+            v-if="!isImaKnowledge(scope.row)"
+            link
+            type="primary"
+            @click="handleDocument(scope.row)"
+          >
+            文档
+          </el-button>
           <el-button link type="primary" @click="handleRetrieval(scope.row.id)">召回测试</el-button>
           <el-dropdown
             class="ml-12px align-middle"
@@ -107,6 +144,7 @@
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item
+                  v-if="!isImaKnowledge(scope.row)"
                   command="rebuild"
                   :disabled="
                     scope.row.retrievalMode === KnowledgeRetrievalModeEnum.VECTOR ||
@@ -139,6 +177,8 @@
 
   <!-- 表单弹窗：添加/修改 -->
   <KnowledgeForm ref="formRef" @success="getList()" />
+  <!-- 弹窗：IMA 知识库授权与引入 -->
+  <ImaImportDialog ref="imaDialogRef" @success="getList()" />
 </template>
 
 <script setup lang="ts">
@@ -146,7 +186,12 @@ import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import { KnowledgeApi, KnowledgeVO } from '@/api/ai1/knowledge'
 import KnowledgeForm from '../components/KnowledgeForm.vue'
-import { KnowledgeRetrievalModeEnum, KnowledgeSearchIndexStatusEnum } from '../constants'
+import ImaImportDialog from '../components/ImaImportDialog.vue'
+import {
+  KnowledgeRetrievalModeEnum,
+  KnowledgeSearchIndexStatusEnum,
+  KnowledgeSourceEnum
+} from '../constants'
 
 /** AI 知识库配置：个人列表；公开知识库在独立的「知识库市场」浏览 */
 defineOptions({ name: 'AiKnowledgeConfig' })
@@ -219,6 +264,9 @@ const handleRetrieval = (id: number) => {
   router.push({ name: 'AiKnowledgeRetrieval', query: { knowledgeId: id } })
 }
 
+/** 是否为 IMA 云端知识库（无本地文档、向量与全文索引，检索实时转发 ima） */
+const isImaKnowledge = (row: KnowledgeVO) => row.sourceType === KnowledgeSourceEnum.IMA
+
 /** 更多菜单操作 */
 const handleCommand = async (command: string, row: KnowledgeVO) => {
   if (command === 'delete') {
@@ -254,6 +302,12 @@ const handleDelete = async (row: KnowledgeVO) => {
 /** 打开知识库市场：独立隐藏路由，经浏览器后退或侧边菜单返回 */
 const openMarket = () => {
   router.push({ name: 'AiKnowledgeMarket' })
+}
+
+/** 打开 IMA 知识库授权与引入弹窗 */
+const imaDialogRef = ref()
+const openIma = () => {
+  imaDialogRef.value.open()
 }
 
 /** 初始化 **/

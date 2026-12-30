@@ -122,6 +122,15 @@
               >
                 {{ doc.name || '未命名文档' }}
               </span>
+              <el-tag
+                v-if="doc.chunks.some(isImaChunk)"
+                size="small"
+                type="success"
+                class="flex-shrink-0"
+                title="来自 IMA 云端知识库，检索命中后保存的本地引用快照"
+              >
+                IMA
+              </el-tag>
               <span
                 class="flex-shrink-0 text-12px leading-20px text-[var(--el-text-color-placeholder)]"
               >
@@ -134,7 +143,9 @@
               class="border-t border-t-[var(--el-border-color-lighter)] border-t-solid px-12px py-8px"
             >
               <div class="mb-2px text-12px text-[var(--el-text-color-placeholder)]">
-                分段{{ chunk.id != null ? ` #${chunk.id}` : ` ${index + 1}` }}
+                分段{{
+                  chunk.id != null && !isImaChunk(chunk) ? ` #${chunk.id}` : ` ${index + 1}`
+                }}
               </div>
               <div
                 class="whitespace-pre-wrap break-words text-13px leading-[1.7] text-[var(--el-text-color-regular)]"
@@ -159,8 +170,12 @@ import { getSessionKnowledgeLabel } from '@/views/ai1/utils/format'
 import { getSessionWebPages } from '@/views/ai1/utils/session'
 import type { AiSessionMessageItem } from '@/views/ai1/utils/session'
 import { AiSessionSourceTypeEnum } from '@/views/ai1/utils/constants'
+import { ImaCitationChunkIdOffset } from '@/views/ai1/knowledge/constants'
 
 defineOptions({ name: 'AiSessionMessageSources' })
+
+/** 是否为 IMA 知识库引用快照：chunkId 为合成分段编号（偏移 + 快照编号） */
+const isImaChunk = (chunk: SessionMessageChunk) => (chunk.id ?? 0) >= ImaCitationChunkIdOffset
 
 /** 知识引用的文档 */
 interface SourceDocument {

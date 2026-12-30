@@ -15,7 +15,7 @@ export interface LoginLogVO {
 }
 
 // 查询登录日志列表
-export const getLoginLogPage = (params: PageParam) => {
+export const getLoginLogPage = (params: PageParam & { createTime?: string[] }) => {
   return request.get({ url: '/system/login-log/page', params })
 }
 

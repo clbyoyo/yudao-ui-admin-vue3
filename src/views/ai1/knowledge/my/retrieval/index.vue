@@ -8,7 +8,13 @@
       </div>
 
       <!-- 当前库配置（只读） -->
-      <div class="mb-12px rounded bg-gray-50 p-10px text-12px text-gray-600">
+      <div v-if="isIma" class="mb-12px rounded bg-gray-50 p-10px text-12px text-gray-600">
+        <div>当前配置：IMA 云端检索 · Top K {{ libConfig.topK ?? '-' }}</div>
+        <div class="mt-2px">
+          IMA 知识库的向量与索引均在 ima 云端维护，本次仅 Top K 与测试问题生效；命中条目会保存引用快照。
+        </div>
+      </div>
+      <div v-else class="mb-12px rounded bg-gray-50 p-10px text-12px text-gray-600">
         <div>
           当前配置：{{ modeLabel }} · Top K {{ libConfig.topK ?? '-' }} · 阈值
           {{ libConfig.similarityThreshold ?? '-' }} · 相邻 {{ libConfig.neighborChunkCount ?? 0 }}
@@ -45,7 +51,8 @@
             :placeholder="String(libConfig.topK ?? '')"
           />
         </el-form-item>
-        <el-form-item label="相似度阈值">
+        <template v-if="!isIma">
+          <el-form-item label="相似度阈值">
           <el-input-number
             v-model="overrides.similarityThreshold"
             class="!w-full"
@@ -134,22 +141,37 @@
             :placeholder="String(libConfig.rerankCandidateCount ?? '')"
           />
         </el-form-item>
+        </template>
       </el-form>
+      <el-alert
+        v-if="isIma"
+        type="info"
+        :closable="false"
+        class="mb-10px"
+        title="IMA 知识库的检索配置在 ima 云端维护，本地不支持保存检索配置"
+      />
       <div class="flex justify-between">
-        <el-button :disabled="!hasOverrides" :loading="saving" @click="handleSaveConfig">
+        <el-button
+          v-if="!isIma"
+          :disabled="!hasOverrides"
+          :loading="saving"
+          @click="handleSaveConfig"
+        >
           保存为库配置
         </el-button>
         <el-button type="primary" @click="getRetrievalResult" :loading="loading">
           {{ searched ? '重新测试' : '开始测试' }}
         </el-button>
       </div>
-      <el-divider class="!my-12px" />
-      <el-button class="w-full" :loading="comparing" @click="handleCompare">
-        向量 vs 混合对比
-      </el-button>
-      <div class="mt-4px text-12px text-gray-400">
-        同一问题、同一组参数分别按向量、混合检索；检索方式只作用于本次请求，不修改库配置
-      </div>
+      <template v-if="!isIma">
+        <el-divider class="!my-12px" />
+        <el-button class="w-full" :loading="comparing" @click="handleCompare">
+          向量 vs 混合对比
+        </el-button>
+        <div class="mt-4px text-12px text-gray-400">
+          同一问题、同一组参数分别按向量、混合检索；检索方式只作用于本次请求，不修改库配置
+        </div>
+      </template>
     </ContentWrap>
 
     <!-- 右栏：结果 -->
@@ -253,7 +275,11 @@
       >
       <el-empty
         v-else-if="searched"
-        description="没有命中：可在本次测试参数里调低相似度阈值，或加大 Top K"
+        :description="
+          isIma
+            ? '没有命中：可调整 Top K 或换一种问法后重试'
+            : '没有命中：可在本次测试参数里调低相似度阈值，或加大 Top K'
+        "
       />
       <el-empty v-else description="暂无召回结果" />
 
@@ -264,6 +290,9 @@
       >
         <div class="mb-8px flex flex-wrap items-center gap-6px text-12px">
           <dict-tag :type="DICT_TYPE.AI_KNOWLEDGE_CHUNK_SOURCE" :value="item.source!" />
+          <el-tag v-if="isIma" size="small" type="success">
+            IMA 云端 · 相关度 {{ fmt(item.score) }}
+          </el-tag>
           <el-tag v-if="item.vectorScore != null" size="small" type="info">
             向量 {{ fmt(item.vectorScore) }}
           </el-tag>
@@ -351,15 +380,24 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center text-13px text-gray-500">
             <Icon icon="ep:document" class="mr-5px" />
-            <el-link type="primary" underline="never" @click="goChunk(item)">
-              {{ item.documentName || '未知文档' }}
-            </el-link>
-            <span v-if="item.sort != null" class="ml-8px">
-              ·
+            <template v-if="isIma">
+              <span class="text-[var(--el-text-color-primary)]">
+                {{ item.documentName || 'IMA 条目' }}
+              </span>
+              <el-tag size="small" type="success" class="ml-6px">IMA</el-tag>
+              <span class="ml-8px text-12px text-gray-400">检索命中片段（引用快照）</span>
+            </template>
+            <template v-else>
               <el-link type="primary" underline="never" @click="goChunk(item)">
-                分段 #{{ item.sort }}
+                {{ item.documentName || '未知文档' }}
               </el-link>
-            </span>
+              <span v-if="item.sort != null" class="ml-8px">
+                ·
+                <el-link type="primary" underline="never" @click="goChunk(item)">
+                  分段 #{{ item.sort }}
+                </el-link>
+              </span>
+            </template>
           </div>
           <el-button size="small" @click="expanded[item.chunkId] = !expanded[item.chunkId]">
             {{ expanded[item.chunkId] ? '收起' : '展开' }}
@@ -383,7 +421,11 @@ import { KnowledgeApi, KnowledgeSearchConfig, KnowledgeVO } from '@/api/ai1/know
 import { ModelApi, ModelVO } from '@/api/ai1/model'
 import { AiModelTypeEnum } from '@/views/ai1/utils/constants'
 import { getIntDictOptions, getDictLabel, DICT_TYPE } from '@/utils/dict'
-import { getDefaultSearchConfig, KnowledgeRetrievalModeEnum } from '../../constants'
+import {
+  getDefaultSearchConfig,
+  KnowledgeRetrievalModeEnum,
+  KnowledgeSourceEnum
+} from '../../constants'
 
 /** 知识库召回测试：知识库列表行操作进入的独立页面 */
 defineOptions({ name: 'KnowledgeRetrieval' })
@@ -394,6 +436,8 @@ const router = useRouter() // 路由
 
 const knowledgeId = ref<number>()
 const knowledge = ref<KnowledgeVO>()
+/** 是否为 IMA 云端知识库：检索实时转发 ima，本地检索参数与保存配置不适用 */
+const isIma = computed(() => knowledge.value?.sourceType === KnowledgeSourceEnum.IMA)
 const rerankModelList = ref<ModelVO[]>([])
 const loading = ref(false) // 加载状态
 const saving = ref(false)

@@ -7,15 +7,31 @@
       :rules="formRules"
       label-width="100px"
     >
-      <el-form-item label="上级菜单">
+      <el-form-item label="上级菜单" prop="parentId">
         <el-tree-select
           v-model="formData.parentId"
+          :key="treeKey"
           :data="menuTree"
-          :default-expanded-keys="[0]"
           :props="defaultProps"
-          check-strictly
+          :default-expanded-keys="expandedKeys"
+          :filter-node-method="filterParentNode"
           node-key="id"
+          filterable
+          check-strictly
+          placeholder="请选择上级菜单，可输入名称搜索"
+          style="width: 100%"
         />
+        <div class="parent-menu-tip">
+          <template v-if="!formData.parentId">
+            将作为一级菜单（顶级目录）
+          </template>
+          <template v-else>
+            移动后位于：<span class="parent-menu-path">{{ parentFullPath || '—' }}</span>
+          </template>
+          <template v-if="moveDescendantCount > 0">
+            ；保存后「{{ formData.name }}」名下的 {{ moveDescendantCount }} 个下级菜单将一并移动
+          </template>
+        </div>
       </el-form-item>
       <el-form-item label="菜单名称" prop="name">
         <el-input v-model="formData.name" clearable placeholder="请输入菜单名称" />
@@ -219,14 +235,84 @@ const submitForm = async () => {
   }
 }
 
-/** 获取下拉框[上级菜单]的数据  */
+/** 获取下拉框[上级菜单]的数据：使用全量菜单（含停用菜单），避免上级停用时只显示 ID */
 const menuTree = ref<Tree[]>([]) // 树形结构
+const allMenus = ref<any[]>([]) // 扁平菜单列表（含停用）
+const treeKey = ref(0) // 每次打开时重建树，确保展开路径生效
+const expandedKeys = ref<number[]>([0]) // 默认展开节点
+
+/** 当前菜单自身及全部下级 ID：不能把自身或自己的下级设为上级，避免形成循环 */
+const selfDescendantIds = computed(() => {
+  const ids = new Set<number>()
+  const id = formData.value.id
+  if (!id) return ids
+  ids.add(id)
+  const list = allMenus.value
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const m of list) {
+      if (!ids.has(m.id) && ids.has(m.parentId)) {
+        ids.add(m.id)
+        changed = true
+      }
+    }
+  }
+  return ids
+})
+
+/** 当前菜单名下的下级菜单数量（移动时会一并跟随） */
+const moveDescendantCount = computed(() => Math.max(0, selfDescendantIds.value.size - 1))
+
+/** 按父级链拼接完整路径，用于提示移动后的所在位置 */
+const parentFullPath = computed(() => {
+  if (!formData.value.parentId) return ''
+  const map = new Map<number, any>(allMenus.value.map((m) => [m.id, m]))
+  const names: string[] = []
+  let cur = map.get(formData.value.parentId)
+  let guard = 0
+  while (cur && guard++ < 64) {
+    names.unshift(cur.name)
+    if (!cur.parentId) break
+    cur = map.get(cur.parentId)
+  }
+  return names.join(' / ')
+})
+
+/** 自定义搜索：按菜单名称模糊匹配 */
+const filterParentNode = (value: string, data: any) => {
+  if (!value) return true
+  return String(data?.name || '')
+    .toLowerCase()
+    .includes(value.trim().toLowerCase())
+}
+
+/** 收集某节点到根节点的链路 ID，用于默认展开 */
+const collectAncestorIds = (parentId: number | undefined, list: any[]) => {
+  const ids: number[] = [0]
+  const map = new Map<number, any>(list.map((m) => [m.id, m]))
+  let cur = parentId ? map.get(parentId) : undefined
+  let guard = 0
+  while (cur && guard++ < 64) {
+    ids.push(cur.id)
+    cur = cur.parentId ? map.get(cur.parentId) : undefined
+  }
+  return ids
+}
+
 const getTree = async () => {
-  menuTree.value = []
-  const res = await MenuApi.getSimpleMenusList()
-  let menu: Tree = { id: 0, name: '主类目', children: [] }
-  menu.children = handleTree(res)
-  menuTree.value.push(menu)
+  const res = (await MenuApi.getMenuList({})) || []
+  allMenus.value = res
+  const blocked = selfDescendantIds.value
+  const nodes = res.map((m: any) => ({
+    ...m,
+    // 自身/下级以及按钮类型不能作为上级菜单
+    disabled: blocked.has(m.id) || m.type === SystemMenuTypeEnum.BUTTON,
+    name: m.status === CommonStatusEnum.DISABLE ? `${m.name}（已停用）` : m.name
+  }))
+  menuTree.value = [{ id: 0, name: '主类目（顶级）', children: handleTree(nodes) }]
+  expandedKeys.value = collectAncestorIds(formData.value.parentId, res)
+  treeKey.value++
 }
 
 /** 重置表单 */
@@ -255,3 +341,17 @@ const isExternal = (path: string) => {
   return /^(https?:|mailto:|tel:)/.test(path)
 }
 </script>
+
+<style scoped lang="scss">
+.parent-menu-tip {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--el-text-color-secondary);
+
+  .parent-menu-path {
+    color: var(--el-color-primary);
+  }
+}
+</style>

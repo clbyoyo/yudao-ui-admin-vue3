@@ -67,9 +67,35 @@
   <ContentWrap>
     <el-table v-loading="loading" :data="list" :stripe="true" :show-overflow-tooltip="true">
       <el-table-column label="编号" align="center" prop="id" />
-      <el-table-column label="知识库名称" align="center" prop="name" />
-      <el-table-column label="知识库描述" align="center" prop="description" />
-      <el-table-column label="向量化模型" align="center" prop="embeddingModel" />
+      <el-table-column label="知识库名称" align="center" prop="name" min-width="160">
+        <template #default="scope">
+          <span>{{ scope.row.name }}</span>
+          <el-tag
+            v-if="isImaKnowledge(scope.row)"
+            size="small"
+            type="success"
+            class="ml-6px"
+            :title="`IMA 云端知识库（${scope.row.externalId || '未记录外部编号'}）`"
+          >
+            IMA
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="知识库描述" align="center" prop="description" show-overflow-tooltip />
+      <el-table-column label="来源" align="center" width="110">
+        <template #default="scope">
+          <dict-tag
+            :type="DICT_TYPE.AI_KNOWLEDGE_SOURCE_TYPE"
+            :value="scope.row.sourceType || KnowledgeSourceEnum.LOCAL"
+          />
+        </template>
+      </el-table-column>
+      <el-table-column label="向量化模型" align="center" prop="embeddingModel" min-width="160">
+        <template #default="scope">
+          <span v-if="isImaKnowledge(scope.row)" class="text-12px text-gray-500">IMA 云端</span>
+          <span v-else>{{ scope.row.embeddingModel || '-' }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="是否启用" align="center" prop="status">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
@@ -155,6 +181,7 @@ import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import { KnowledgeApi, KnowledgeVO } from '@/api/ai1/knowledge'
 import KnowledgeForm from '../components/KnowledgeForm.vue'
+import { KnowledgeSourceEnum } from '../constants'
 
 /** AI 知识库管理：仅负责查询、公开/不公开；新建、修改、删除在【我的知识库】 */
 defineOptions({ name: 'AiKnowledge' })
@@ -174,6 +201,9 @@ const queryParams = reactive({
 })
 const queryFormRef = ref() // 搜索的表单
 const formRef = ref() // 查看弹窗
+
+/** 是否为 IMA 云端知识库 */
+const isImaKnowledge = (row: KnowledgeVO) => row.sourceType === KnowledgeSourceEnum.IMA
 
 /** 查询列表 */
 const getList = async () => {

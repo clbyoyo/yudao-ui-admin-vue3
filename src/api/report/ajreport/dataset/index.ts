@@ -171,11 +171,12 @@ export const getSimpleDataSetList = async () => {
   return await request.get<AjDataSetSimpleVO[]>({ url: '/report/aj/data-set/simple-list' })
 }
 
-// 按编码获取数据集（设计器用）
-export const getDataSetByCode = async (setCode: string) => {
+// 按编码获取数据集（设计器用）；silent 为 true 时不存在等错误不弹默认提示，由调用方处理
+export const getDataSetByCode = async (setCode: string, silent = false) => {
   return await request.get<AjDataSetByCodeVO>({
     url: '/report/aj/data-set/get-by-code',
-    params: { setCode }
+    params: { setCode },
+    silent
   })
 }
 

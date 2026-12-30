@@ -32,6 +32,8 @@ export interface KnowledgeVO {
   id?: number // 编号
   name: string // 知识库名称
   description?: string // 知识库描述
+  sourceType?: string // 来源类型：LOCAL 本地知识库 / IMA ima 知识库
+  externalId?: string // 外部知识库编号（IMA 知识库时为 ima 侧 knowledge_base_id）
   avatar?: string // 头像
   status?: number // 状态
   userId?: number // 创建者编号
@@ -134,5 +136,71 @@ export const KnowledgeApi = {
   // 获取当前用户可用的知识库简单列表
   getKnowledgeSimpleList: async (): Promise<KnowledgeVO[]> => {
     return await request.get({ url: `/ai1/knowledge/simple-list` })
+  }
+}
+
+// ========== IMA 知识库（ima.qq.com OpenAPI 授权对接） ==========
+
+// IMA 授权配置 VO
+export interface ImaConfigVO {
+  authorized: boolean // 是否已授权
+  clientId?: string // ima OpenAPI Client ID
+  apiKeyMasked?: string // 脱敏后的 API Key
+  lastCheckTime?: Date | string // 最近一次验证成功时间
+}
+
+// IMA 测试结果 VO
+export interface ImaTestVO {
+  ok: boolean // 是否验证成功
+  knowledgeCount?: number // 当前账号可见的知识库数量
+  message?: string // 提示信息
+}
+
+// IMA 远端知识库 VO
+export interface ImaKnowledgeVO {
+  id: string // ima 侧知识库编号
+  name?: string // 名称
+  description?: string // 描述
+  coverUrl?: string // 封面
+  imported?: boolean // 是否已引入到本地知识库配置
+  knowledgeId?: number // 已引入时的本地知识库编号
+}
+
+// IMA 引入结果 VO
+export interface ImaImportRespVO {
+  importedCount: number // 新增引入数量
+  skippedCount: number // 已存在跳过数量
+  knowledgeIds: number[] // 新增引入的本地知识库编号
+}
+
+export const ImaApi = {
+  // 获取 IMA 授权配置
+  getConfig: async (): Promise<ImaConfigVO> => {
+    return await request.get({ url: `/ai1/ima/config` })
+  },
+
+  // 保存 IMA 授权配置（保存前实时校验凭证）
+  saveConfig: async (data: { clientId: string; apiKey: string }): Promise<ImaConfigVO> => {
+    return await request.post({ url: `/ai1/ima/config`, data })
+  },
+
+  // 解除 IMA 授权
+  removeConfig: async () => {
+    return await request.delete({ url: `/ai1/ima/config` })
+  },
+
+  // 测试 IMA 授权（不传凭证时使用已保存的授权）
+  test: async (data?: { clientId?: string; apiKey?: string }): Promise<ImaTestVO> => {
+    return await request.post({ url: `/ai1/ima/test`, data: data || {} })
+  },
+
+  // 获取当前账号可见的 IMA 知识库列表
+  listKnowledgeBases: async (query?: string): Promise<ImaKnowledgeVO[]> => {
+    return await request.get({ url: `/ai1/ima/knowledge-bases`, params: { query } })
+  },
+
+  // 引入 IMA 知识库为本地可引用的知识库配置
+  importKnowledgeBases: async (ids: string[]): Promise<ImaImportRespVO> => {
+    return await request.post({ url: `/ai1/ima/import`, data: { ids } })
   }
 }

@@ -214,7 +214,12 @@
               :key="item.id"
               :label="item.name"
               :value="item.id!"
-            />
+            >
+              <div class="flex items-center justify-between gap-8px">
+                <span class="truncate">{{ item.name }}</span>
+                <el-tag v-if="item.sourceType === 'IMA'" size="small" type="success">IMA</el-tag>
+              </div>
+            </el-option>
           </el-select>
         </div>
       </el-form-item>
@@ -254,6 +259,7 @@ interface ResourceItem {
   id?: number
   name: string
   description?: string
+  sourceType?: string // 知识库来源：LOCAL / IMA
 }
 
 const { t } = useI18n() // 国际化

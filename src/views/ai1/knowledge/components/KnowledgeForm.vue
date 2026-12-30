@@ -1,5 +1,12 @@
 <template>
   <Dialog :title="dialogTitle" v-model="dialogVisible" width="720px">
+    <el-alert
+      v-if="formData.sourceType === KnowledgeSourceEnum.IMA"
+      type="success"
+      :closable="false"
+      class="mb-10px"
+      :title="`IMA 云端知识库（${formData.externalId || '未记录外部编号'}）：配置、文档与索引均在 ima 云端维护，本地仅保存引用关系，检索实时取自 ima。`"
+    />
     <el-tabs v-model="activeTab" class="knowledge-form-tabs">
       <el-tab-pane label="基本信息" name="basic" />
       <el-tab-pane label="检索" name="search" />
@@ -269,7 +276,8 @@ import {
   KnowledgeDedupStrategyEnum,
   KnowledgeFusionStrategyEnum,
   KnowledgeParseEngineEnum,
-  KnowledgeRetrievalModeEnum
+  KnowledgeRetrievalModeEnum,
+  KnowledgeSourceEnum
 } from '../constants'
 
 /** AI 知识库表单：居中弹窗，基本信息／检索／解析三个页签；detail 时只读，读取权限同知识库详情接口 */

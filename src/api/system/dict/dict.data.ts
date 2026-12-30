@@ -29,8 +29,11 @@ export const getDictData = (id: number) => {
 }
 
 // 根据字典类型查询字典数据
-export const getDictDataByType = (dictType: string) => {
-  return request.get({ url: '/system/dict-data/type?type=' + dictType })
+// 说明：管理后台没有 /system/dict-data/type 接口（仅 app-api 有），
+// 这里复用返回全部启用字典的精简列表接口，按 dictType 过滤
+export const getDictDataByType = async (dictType: string) => {
+  const list: any = await getSimpleDictDataList()
+  return (Array.isArray(list) ? list : []).filter((d: any) => d.dictType === dictType)
 }
 
 // 新增字典数据

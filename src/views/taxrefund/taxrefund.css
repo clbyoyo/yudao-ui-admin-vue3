@@ -1,0 +1,101 @@
+/* 退税管理 - 页面通用样式（全局，随页面按需加载） */
+.tr-page {
+  padding: 16px 18px 28px;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.tr-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.tr-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--el-text-color-primary);
+  line-height: 1.4;
+}
+
+.tr-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.6;
+}
+
+.tr-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tr-card {
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.tr-card + .tr-card {
+  margin-top: 14px;
+}
+
+.tr-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tr-muted {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.tr-danger {
+  color: var(--el-color-danger);
+}
+
+.tr-success {
+  color: var(--el-color-success);
+}
+
+.tr-warning {
+  color: var(--el-color-warning);
+}
+
+.tr-ok-text {
+  color: var(--el-color-success);
+  font-weight: 600;
+}
+
+.tr-bad-text {
+  color: var(--el-color-danger);
+  font-weight: 600;
+}
+
+.tr-issue-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--el-text-color-regular);
+}
+
+.tr-form-tip {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.7;
+  margin-bottom: 10px;
+}
